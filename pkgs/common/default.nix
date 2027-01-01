@@ -2,9 +2,9 @@
 let
   # Keep these three in step with the modules/wazuh submodule pin.
   # dependencyVersion mirrors DEPS_VERSION in src/Makefile at the same tag.
-  version = "4.14.11";
-  dependencyVersion = "56";
-  wazuhRev = "8305693956b88042917970c8d22b1277d41865cf";
+  version = "4.14.12";
+  dependencyVersion = "57";
+  wazuhRev = "885499bb85d9c37210058235eb60158a38cc3e25";
 
   external_dependencies = import ../dependencies {
     inherit fetchurl lib dependencyVersion;
@@ -25,7 +25,7 @@ let
         owner = "wazuh";
         repo = "wazuh";
         rev = wazuhRev;
-        sha256 = "sha256-Kad5yE+8aLxH2LTMOIH3riBqYuF3xXHmKp8klSC1brw=";
+        sha256 = "sha256-K/YyAiPCTQmPxguRwDnRNeELfui3qrDH7l96bQJRzlw=";
       };
 
   # rev mirrors HTTP_REQUEST_BRANCH in src/Makefile at the same tag.

@@ -1,7 +1,7 @@
 {
   "imageName": "wazuh/wazuh-manager",
-  "imageDigest": "sha256:3d0e5752ea98cb3b036530074cd9851dce6ab1fa01122e0d939226b766389a6d",
-  "hash": "sha256-xiKU7h3YqLUT+oraJ7AI6Q505VcHNfiaTdwPE6ewym0=",
+  "imageDigest": "sha256:f7886406c49da4aa4fe3636f3e9e2d564c8b97c45e72c28d6c73f011114a2290",
+  "hash": "sha256-70Y2QqwHwSNnGyF84dqeB1JYW7Z50meY2i8k+vGI44E=",
   "finalImageName": "wazuh/wazuh-manager",
-  "finalImageTag": "4.14.11"
+  "finalImageTag": "4.14.12"
 }

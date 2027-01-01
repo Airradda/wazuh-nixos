@@ -1,8 +1,8 @@
 {
-  "version": "4.14.11",
+  "version": "4.14.12",
   "revision": "1",
   "hashes": {
-    "amd64": "sha256-2lOeMVO3sKe4R62pDslj7tp5Muu9kuv83rG97baf3SU=",
-    "arm64": "sha256-UU2koW9NQesiq/oj/dmb6AWAnTj/PO7D62tY/b6JV2c="
+    "amd64": "sha256-VzmxX+gYu0GTNZMsEFWaliM2dhN5uyZypNFjJihREb4=",
+    "arm64": "sha256-FpcHCZ8cG7IZOVrM3F1GKNktXzk7nW31zJ5Q+/U9Dl0="
   }
 }
