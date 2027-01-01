@@ -118,7 +118,7 @@ sri_of() {
 	local url="$1"
 	if command -v nix-prefetch-url >/dev/null 2>&1 && command -v nix >/dev/null 2>&1; then
 		nix-prefetch-url --type sha256 "${url}" 2>/dev/null |
-			xargs nix hash convert --from nix32 --to sri --hash-algo sha256
+			xargs nix hash to-sri --type sha256
 	else
 		sri_of_url "${url}"
 	fi
@@ -173,7 +173,7 @@ echo "Also update pkgs/common/default.nix with:" >&2
 # fetchFromGitHub hashes cover the unpacked tree, so --unpack is required.
 prefetch_github() {
 	nix-prefetch-url --unpack --type sha256 "$1" 2>/dev/null |
-		xargs nix hash convert --from nix32 --to sri --hash-algo sha256
+		xargs nix hash to-sri --type sha256
 }
 
 echo "  wazuh-http-request rev    ${HTTP_REQUEST_REV}" >&2

@@ -145,7 +145,7 @@ tag_commit() {
 # Print the SRI hash of an unpacked archive, as fetchFromGitHub computes it.
 unpacked_sri() {
 	nix-prefetch-url --unpack --type sha256 "$1" 2>/dev/null |
-		xargs nix hash convert --from nix32 --to sri --hash-algo sha256
+		xargs nix hash to-sri --type sha256
 }
 
 # Print the SRI hash of a flat file, as fetchurl computes it.
