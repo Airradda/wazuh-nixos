@@ -1,0 +1,10 @@
+{
+  "wazuh-agent_5.0.0_amd64.deb": "sha512-n3s/0TYnFtR0xJtGnb8w7t4pib1jRJZopxmmoSTUcY+5MDsKId9+W5tOlmELenVvx9vecbZKamld4uIF10yyxg==",
+  "wazuh-agent_5.0.0_arm64.deb": "sha512-86yXd40gK7/XUoj6XNmI1IWOYalqt4RkmxdC9rH/GUjiZZHk7PlUkUQ14R5oaHG/y5rS011Q96e52f10Qlj8yA==",
+  "wazuh-dashboard_5.0.0_amd64.deb": "sha512-ySc5D3SCLIgOyo3ohKdV8lEmPDeqqSQNyt+SqN5SjannMzqI1d+WcFz9hiO5r7jETJo/QH+fWVNAgmGrLucGdw==",
+  "wazuh-dashboard_5.0.0_arm64.deb": "sha512-BwKG/xPLEAAcFNIwnO/Sq9hnN/9+teFFdHRkKjLuW99WxANHQ+tiUHsmN2csHuX5kYzx7NxZugz+AuZs/FyO8g==",
+  "wazuh-indexer_5.0.0_amd64.deb": "sha512-EJ0rtLSPE368ppj9d8ACyjjuJr0QNJcY7dthgLwYyD6mJgt1WFadlKQSbC4vfj2UQbj5+/SsNbYoXBYmr2+rHA==",
+  "wazuh-indexer_5.0.0_arm64.deb": "sha512-A+cbB8gJPCv1BxNqF18eI9Rh+WdOGCWPU2jUUNeOzL3scU8A/BeIf0qwWjcLNO/6122QPoApVMa45K7xvXlHRg==",
+  "wazuh-manager_5.0.0_amd64.deb": "sha512-dAIWoeYRCknSTvCI8Np8aNE1fDRG33gVu5IGRuF41uUEaD3aUgtDamZp+WEWrj35gOdkhO+a7suZ/tUrFgs3tw==",
+  "wazuh-manager_5.0.0_arm64.deb": "sha512-E4sJGXpSufJqef06Qrx8Uw79wOcf9zTC8ujr6GcaX6Sm3Uq78fIiZHKmajSPkn32HkK4wbeUz7F7pwY2LHtYew=="
+}

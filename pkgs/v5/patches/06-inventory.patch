@@ -1,0 +1,835 @@
+--- a/src/data_provider/src/packages/packageLinuxDataRetriever.h
++++ b/src/data_provider/src/packages/packageLinuxDataRetriever.h
+@@ -11,6 +11,7 @@
+ #ifndef _PACKAGE_LINUX_DATA_RETRIEVER_H
+ #define _PACKAGE_LINUX_DATA_RETRIEVER_H
+ 
++#include <filesystem>
+ #include <memory>
+ #include <unordered_set>
+ #include <filesystem_wrapper.hpp>
+@@ -49,6 +50,16 @@
+  */
+ void getSnapInfo(std::function<void(nlohmann::json&)> callback);
+ 
++/**
++ * @brief Fills a JSON object with the packages in a NixOS system closure
++ * @param fileName Path to a file that lists the closure, one store path per line
++ * @param cpeMapFileName Path to a JSON object from pname to CPE vendor and product. Optional.
++ * @param callback Callback to be called for every single element being found
++ */
++void getNixInfo(const std::string& fileName,
++                const std::string& cpeMapFileName,
++                std::function<void(nlohmann::json&)> callback);
++
+ // Extract package information in fully compatible Linux systems
+ class FactoryPackagesCreator final
+ {
+@@ -71,6 +82,11 @@
+             {
+                 getSnapInfo(callback);
+             }
++
++            if (std::filesystem::is_regular_file(NIX_CLOSURE_PATH))
++            {
++                getNixInfo(NIX_CLOSURE_PATH, NIX_CPE_MAP_PATH, callback);
++            }
+         }
+ 
+         static void getPythonPackages(std::unordered_set<std::string>& pythonPackages)
+--- /dev/null
++++ b/src/data_provider/src/packages/packageLinuxNixParserHelper.h
+@@ -0,0 +1,404 @@
++/*
++ * Wazuh SYSINFO
++ * Copyright (C) 2015, Wazuh Inc.
++ * October 04, 2026.
++ *
++ * This program is free software; you can redistribute it
++ * and/or modify it under the terms of the GNU General Public
++ * License (version 2) as published by the FSF - Free Software
++ * Foundation.
++ */
++
++#ifndef _PACKAGE_LINUX_NIX_PARSER_HELPER_H
++#define _PACKAGE_LINUX_NIX_PARSER_HELPER_H
++
++#include <algorithm>
++#include <array>
++#include <cctype>
++#include <fstream>
++#include <map>
++#include <string>
++#include <string_view>
++#include <utility>
++#include "json.hpp"
++#include "sharedDefs.h"
++
++#pragma GCC diagnostic push
++#pragma GCC diagnostic ignored "-Wunused-function"
++
++namespace PackageLinuxHelper
++{
++    // A store path is <store>/<32 base-32 characters>-<name>. The hash
++    // length is fixed by Nix, so it is the anchor for the name.
++    constexpr auto NIX_STORE_HASH_LENGTH {32u};
++
++    // nixpkgs appends the output name to the store name of every output but
++    // the default one, so "openssl-3.0.14-bin" and "openssl-3.0.14-dev" are
++    // the same installed package as "openssl-3.0.14". An output name is a
++    // word, so every trailing "-<letters>" segment of the version is removed,
++    // repeatedly: "linux-6.18.44-modules-shrunk" reduces to "6.18.44".
++    // These words are version qualifiers rather than output names, and stay.
++    static const std::array<std::string_view, 10> s_nixPreReleaseWords
++    {
++        "alpha", "beta", "rc", "pre", "preview", "snapshot", "nightly",
++        "unstable", "git", "final"
++    };
++
++    // Store objects that are files rather than installed software. They
++    // carry no version that a vulnerability feed could match, and some of
++    // them, such as a kernel configuration, carry a version that is not
++    // theirs.
++    static const std::array<std::string_view, 36> s_nixSkippedExtensions
++    {
++        ".drv", ".tar.gz", ".tar.xz", ".tar.bz2", ".tar.zst", ".tgz", ".zip",
++        ".gz", ".xz", ".bz2", ".zst", ".patch", ".diff", ".conf", ".json",
++        ".toml", ".yaml", ".yml", ".xml", ".sh", ".py", ".pl", ".txt", ".pem",
++        ".crt", ".nix", ".rules", ".desktop", ".lock", ".service", ".socket",
++        ".timer", ".target", ".mount", ".path", ".whl"
++    };
++
++    // Store names that carry a version but are not a package. The NixOS
++    // system closure itself is the main one: its version is the nixpkgs
++    // revision, not a software version.
++    static const std::array<std::string_view, 2> s_nixSkippedPrefixes
++    {
++        "nixos-system-", "unit-"
++    };
++
++    // The names of Python packages from nixpkgs are "<interpreter>-<pypi
++    // name>". A few derivations under the same prefix are parts of the
++    // interpreter itself rather than PyPI packages.
++    static const std::array<std::string_view, 6> s_nixPythonNonPackages
++    {
++        "minimal", "full", "env", "debug", "tests", "wrapper"
++    };
++
++    // nixpkgs names that differ from the NVD product name for the same
++    // software. The manager looks vulnerability candidates up by product
++    // name, so a name that differs matches nothing. The CPE map from the
++    // host takes precedence; this table is what remains without one.
++    static const std::map<std::string, std::string> s_nixProductNames
++    {
++        {"linux", "linux_kernel"},
++        {"bash-interactive", "bash"},
++        {"python3", "python"},
++        {"nodejs", "node.js"},
++    };
++
++    // The CPE vendor and product for one nixpkgs pname.
++    struct NixCpe
++    {
++        std::string vendor;
++        std::string product;
++    };
++
++    using NixCpeMap = std::map<std::string, NixCpe>;
++
++    /**
++     * @brief Reads the CPE map that the NixOS module writes beside the
++     *        closure.
++     *
++     * The file is a JSON object. Each key is a nixpkgs pname in lower case,
++     * and each value an object with "vendor" and, optionally, "product".
++     * The module builds it from meta.identifiers.cpeParts of the packages
++     * it can see at evaluation time, plus host overrides. An entry without
++     * a vendor is dropped, because a vendor is the one thing the manager
++     * cannot do without.
++     *
++     * @param fileName Path to the file.
++     * @return The map, empty when the file is absent or is not a JSON
++     *         object.
++     */
++    static NixCpeMap loadNixCpeMap(const std::string& fileName)
++    {
++        NixCpeMap cpeMap;
++        std::ifstream file(fileName);
++
++        if (!file.is_open())
++        {
++            return cpeMap;
++        }
++
++        nlohmann::json document;
++
++        try
++        {
++            file >> document;
++        }
++        catch (const nlohmann::json::exception&)
++        {
++            return cpeMap;
++        }
++
++        if (!document.is_object())
++        {
++            return cpeMap;
++        }
++
++        for (const auto& [pname, entry] : document.items())
++        {
++            if (!entry.is_object() || !entry.contains("vendor") || !entry.at("vendor").is_string())
++            {
++                continue;
++            }
++
++            const auto vendor = entry.at("vendor").get<std::string>();
++
++            if (vendor.empty())
++            {
++                continue;
++            }
++
++            auto product = entry.contains("product") && entry.at("product").is_string()
++                           ? entry.at("product").get<std::string>()
++                           : pname;
++
++            if (product.empty())
++            {
++                product = pname;
++            }
++
++            cpeMap[pname] = NixCpe {vendor, product};
++        }
++
++        return cpeMap;
++    }
++
++    static bool nixEndsWith(const std::string_view value, const std::string_view suffix)
++    {
++        return value.size() >= suffix.size() &&
++               value.compare(value.size() - suffix.size(), suffix.size(), suffix) == 0;
++    }
++
++    // Nix's own rule, DrvName in libstore: the version starts at the first
++    // dash that is followed by a character that is not a letter. A name
++    // without such a dash has no version.
++    static std::pair<std::string, std::string> splitNixDrvName(const std::string& drvName)
++    {
++        for (size_t i = 0; i + 1 < drvName.size(); ++i)
++        {
++            const auto next = static_cast<unsigned char>(drvName[i + 1]);
++
++            if (drvName[i] == '-' && !std::isalpha(next))
++            {
++                return {drvName.substr(0, i), drvName.substr(i + 1)};
++            }
++        }
++
++        return {drvName, ""};
++    }
++
++    // Remove every trailing "-<output>" from a version, so the outputs of
++    // one package share one version string.
++    static std::string stripNixOutputSuffixes(std::string version)
++    {
++        bool stripped {true};
++
++        while (stripped)
++        {
++            stripped = false;
++            const auto dash = version.rfind('-');
++
++            if (dash != std::string::npos && dash > 0 && dash + 1 < version.size())
++            {
++                const std::string_view tail {version.data() + dash + 1, version.size() - dash - 1};
++                const auto isWord = std::all_of(tail.begin(), tail.end(), [](const char c)
++                {
++                    return std::isalpha(static_cast<unsigned char>(c)) != 0;
++                });
++                const auto isQualifier = std::find(s_nixPreReleaseWords.begin(), s_nixPreReleaseWords.end(), tail) !=
++                                         s_nixPreReleaseWords.end();
++
++                if (isWord && !isQualifier)
++                {
++                    version.erase(dash);
++                    stripped = true;
++                }
++            }
++        }
++
++        return version;
++    }
++
++    // "python3.13-requests" names the PyPI package "requests". The head is
++    // an interpreter name followed by digits and dots only.
++    static bool isNixPythonPackage(const std::string& name, std::string& pypiName)
++    {
++        const auto dash = name.find('-');
++
++        if (dash == std::string::npos)
++        {
++            return false;
++        }
++
++        const std::string_view head {name.data(), dash};
++        const std::string_view rest {name.data() + dash + 1, name.size() - dash - 1};
++        std::string_view digits;
++
++        if (head.compare(0, 6, "python") == 0)
++        {
++            digits = head.substr(6);
++        }
++        else if (head.compare(0, 4, "pypy") == 0)
++        {
++            digits = head.substr(4);
++        }
++        else
++        {
++            return false;
++        }
++
++        const auto onlyVersionChars = std::all_of(digits.begin(), digits.end(), [](const char c)
++        {
++            return std::isdigit(static_cast<unsigned char>(c)) || c == '.';
++        });
++
++        if (!onlyVersionChars || rest.empty())
++        {
++            return false;
++        }
++
++        if (std::find(s_nixPythonNonPackages.begin(), s_nixPythonNonPackages.end(), rest) !=
++                s_nixPythonNonPackages.end())
++        {
++            return false;
++        }
++
++        pypiName = std::string {rest};
++        return true;
++    }
++
++    /**
++     * @brief Turns one line of `nix-store --query --requisites` into a
++     *        package row.
++     *
++     * The line is a store path. Its name part follows the nixpkgs convention
++     * "<pname>-<version>[-<output>]", which is the only information the
++     * store carries about an installed package: no vendor, no description,
++     * no install time and no record of patches that nixpkgs applied. The
++     * vendor, and a product name that differs from the pname, come from
++     * the CPE map when the host supplies one.
++     *
++     * @param line         One store path, with or without surrounding
++     *                     whitespace.
++     * @param architecture The machine architecture to record. The store path
++     *                     does not carry it.
++     * @param cpeMap       pname to CPE vendor and product. See
++     *                     loadNixCpeMap. Not consulted for Python packages,
++     *                     which the PyPI feed matches by name alone.
++     * @return The package row, or an empty object when the line is not a
++     *         versioned package.
++     */
++    static nlohmann::json parseNixStorePath(const std::string& line,
++                                            const std::string& architecture,
++                                            const NixCpeMap& cpeMap = {})
++    {
++        nlohmann::json packageInfo;
++
++        const auto first = line.find_first_not_of(" \t\r\n");
++
++        if (first == std::string::npos)
++        {
++            return packageInfo;
++        }
++
++        const auto last = line.find_last_not_of(" \t\r\n");
++        const std::string storePath {line.substr(first, last - first + 1)};
++
++        const auto slash = storePath.rfind('/');
++
++        if (slash == std::string::npos || slash == 0)
++        {
++            return packageInfo;
++        }
++
++        const std::string storeName {storePath.substr(slash + 1)};
++
++        // <hash>-<name>, and the hash is base-32 without padding.
++        if (storeName.size() <= NIX_STORE_HASH_LENGTH + 1 || storeName[NIX_STORE_HASH_LENGTH] != '-')
++        {
++            return packageInfo;
++        }
++
++        const auto hashIsBase32 = std::all_of(storeName.begin(), storeName.begin() + NIX_STORE_HASH_LENGTH,
++                                              [](const char c)
++        {
++            return std::isdigit(static_cast<unsigned char>(c)) || std::islower(static_cast<unsigned char>(c));
++        });
++
++        if (!hashIsBase32)
++        {
++            return packageInfo;
++        }
++
++        const std::string drvName {storeName.substr(NIX_STORE_HASH_LENGTH + 1)};
++
++        for (const auto& extension : s_nixSkippedExtensions)
++        {
++            if (nixEndsWith(drvName, extension))
++            {
++                return packageInfo;
++            }
++        }
++
++        for (const auto& prefix : s_nixSkippedPrefixes)
++        {
++            if (drvName.compare(0, prefix.size(), prefix) == 0)
++            {
++                return packageInfo;
++            }
++        }
++
++        auto [name, version] = splitNixDrvName(drvName);
++        version = stripNixOutputSuffixes(version);
++
++        if (name.empty() || version.empty())
++        {
++            return packageInfo;
++        }
++
++        std::transform(name.begin(), name.end(), name.begin(), [](const unsigned char c)
++        {
++            return std::tolower(c);
++        });
++
++        std::string format {"nix"};
++        std::string vendor {UNKNOWN_VALUE};
++        std::string pypiName;
++
++        if (isNixPythonPackage(name, pypiName))
++        {
++            name = pypiName;
++            format = "pypi";
++        }
++        else if (const auto cpe = cpeMap.find(name); cpe != cpeMap.end())
++        {
++            vendor = cpe->second.vendor;
++            name = cpe->second.product;
++        }
++        else if (const auto product = s_nixProductNames.find(name); product != s_nixProductNames.end())
++        {
++            name = product->second;
++        }
++
++        packageInfo["name"] = name;
++        packageInfo["version"] = version;
++        packageInfo["format"] = format;
++        packageInfo["architecture"] = architecture;
++        packageInfo["location"] = storePath;
++        packageInfo["description"] = drvName;
++        packageInfo["source"] = "nixpkgs";
++        packageInfo["vendor"] = vendor;
++        packageInfo["install_time"] = UNKNOWN_VALUE;
++        packageInfo["groups"] = UNKNOWN_VALUE;
++        packageInfo["priority"] = UNKNOWN_VALUE;
++        packageInfo["size"] = 0;
++        // The multiarch field won't have a default value
++
++        return packageInfo;
++    }
++}
++
++#pragma GCC diagnostic pop
++
++#endif // _PACKAGE_LINUX_NIX_PARSER_HELPER_H
+--- /dev/null
++++ b/src/data_provider/src/packages/packageLinuxParserNix.cpp
+@@ -0,0 +1,74 @@
++/*
++ * Wazuh SYSINFO
++ * Copyright (C) 2015, Wazuh Inc.
++ * October 04, 2026.
++ *
++ * This program is free software; you can redistribute it
++ * and/or modify it under the terms of the GNU General Public
++ * License (version 2) as published by the FSF - Free Software
++ * Foundation.
++ */
++
++#include <fstream>
++#include <map>
++#include <string>
++#include <sys/utsname.h>
++#include "json.hpp"
++#include "packageLinuxNixParserHelper.h"
++
++void getNixInfo(const std::string& fileName,
++                const std::string& cpeMapFileName,
++                std::function<void(nlohmann::json&)> callback)
++{
++    std::ifstream closure(fileName);
++
++    if (!closure.is_open())
++    {
++        return;
++    }
++
++    struct utsname uts {};
++    const std::string architecture {uname(&uts) == 0 ? uts.machine : UNKNOWN_VALUE};
++
++    // Absent or malformed, the map is empty and every row keeps the blank
++    // vendor, which is what the agent reported before the map existed.
++    const auto cpeMap = PackageLinuxHelper::loadNixCpeMap(cpeMapFileName);
++
++    // One row per installed package, not per store path. A package with
++    // several outputs, or two builds of the same version, is listed once,
++    // and the shortest store path wins because it is the one without an
++    // output suffix.
++    std::map<std::string, nlohmann::json> packages;
++    std::string line;
++
++    while (std::getline(closure, line))
++    {
++        auto packageInfo = PackageLinuxHelper::parseNixStorePath(line, architecture, cpeMap);
++
++        if (packageInfo.empty())
++        {
++            continue;
++        }
++
++        const auto key = packageInfo.at("name").get<std::string>() + "|" +
++                         packageInfo.at("version").get<std::string>() + "|" +
++                         packageInfo.at("format").get<std::string>();
++
++        const auto it = packages.find(key);
++
++        if (it == packages.end())
++        {
++            packages.emplace(key, std::move(packageInfo));
++        }
++        else if (packageInfo.at("location").get<std::string>().size() <
++                 it->second.at("location").get<std::string>().size())
++        {
++            it->second = std::move(packageInfo);
++        }
++    }
++
++    for (auto& [key, packageInfo] : packages)
++    {
++        callback(packageInfo);
++    }
++}
+--- a/src/data_provider/src/sharedDefs.h
++++ b/src/data_provider/src/sharedDefs.h
+@@ -33,6 +33,18 @@
+ constexpr auto RPM_PATH {"/var/lib/rpm/"};
+ constexpr auto SNAP_PATH {"/var/lib/snapd"};
+ 
++// Written by the host, one store path per line, from
++// `nix-store --query --requisites /run/current-system`. Relative to the
++// agent home, like SYSCOLLECTOR_DB_DISK_PATH in headers/defs.h.
++constexpr auto NIX_CLOSURE_PATH {"queue/syscollector/nix-closure"};
++
++// Written by the host beside the closure. A JSON object from nixpkgs pname
++// to the CPE vendor and product that the NixOS module read from
++// meta.identifiers. The manager rejects every NVD candidate for a package
++// without a vendor, so a package absent from this file matches nothing
++// from the NVD.
++constexpr auto NIX_CPE_MAP_PATH {"queue/syscollector/nix-cpe-map"};
++
+ constexpr auto UNKNOWN_VALUE {" "};
+ 
+ // Package metadata files (PyPI METADATA/PKG-INFO, npm package.json) larger than this are skipped
+--- a/src/data_provider/tests/sysInfoPackagesLinuxHelper/sysInfoPackagesLinuxHelper_test.cpp
++++ b/src/data_provider/tests/sysInfoPackagesLinuxHelper/sysInfoPackagesLinuxHelper_test.cpp
+@@ -15,6 +15,10 @@
+ #include "packages/rpmPackageManager.h"
+ #include "sharedDefs.h"
+ 
++#include "packages/packageLinuxNixParserHelper.h"
++#include <cstdio>
++#include <fstream>
++
+ using ::testing::_;
+ using ::testing::Return;
+ 
+@@ -526,3 +530,277 @@
+         EXPECT_TRUE(jsPackageInfo.empty());
+     });
+ }
++
++TEST_F(SysInfoPackagesLinuxHelperTest, parseNixStorePathPlainPackage)
++{
++    const auto& jsPackageInfo
++    {
++        PackageLinuxHelper::parseNixStorePath(
++            "/nix/store/di26b1kkbammy0sj70nq5qzvfrh78wxl-coreutils-9.11\n", "x86_64")
++    };
++    EXPECT_FALSE(jsPackageInfo.empty());
++    EXPECT_EQ("coreutils", jsPackageInfo.at("name"));
++    EXPECT_EQ("9.11", jsPackageInfo.at("version"));
++    EXPECT_EQ("nix", jsPackageInfo.at("format"));
++    EXPECT_EQ("x86_64", jsPackageInfo.at("architecture"));
++    EXPECT_EQ("/nix/store/di26b1kkbammy0sj70nq5qzvfrh78wxl-coreutils-9.11", jsPackageInfo.at("location"));
++    EXPECT_EQ("coreutils-9.11", jsPackageInfo.at("description"));
++    EXPECT_EQ("nixpkgs", jsPackageInfo.at("source"));
++    EXPECT_EQ(UNKNOWN_VALUE, jsPackageInfo.at("vendor"));
++    EXPECT_EQ(UNKNOWN_VALUE, jsPackageInfo.at("install_time"));
++    EXPECT_EQ(0, jsPackageInfo.at("size"));
++}
++
++TEST_F(SysInfoPackagesLinuxHelperTest, parseNixStorePathStripsOutputSuffixes)
++{
++    const auto& bin
++    {
++        PackageLinuxHelper::parseNixStorePath(
++            "/nix/store/61r7fpwz7hk9v7yn1h6jvrn0d5d7fl5c-curl-8.21.0-bin", "x86_64")
++    };
++    EXPECT_EQ("curl", bin.at("name"));
++    EXPECT_EQ("8.21.0", bin.at("version"));
++
++    const auto& modules
++    {
++        PackageLinuxHelper::parseNixStorePath(
++            "/nix/store/61r7fpwz7hk9v7yn1h6jvrn0d5d7fl5c-linux-6.18.44-modules-shrunk", "x86_64")
++    };
++    EXPECT_EQ("linux_kernel", modules.at("name"));
++    EXPECT_EQ("6.18.44", modules.at("version"));
++}
++
++TEST_F(SysInfoPackagesLinuxHelperTest, parseNixStorePathKeepsRevisionAndSnapshotVersions)
++{
++    const auto& glibc
++    {
++        PackageLinuxHelper::parseNixStorePath(
++            "/nix/store/61r7fpwz7hk9v7yn1h6jvrn0d5d7fl5c-glibc-2.40-66", "x86_64")
++    };
++    EXPECT_EQ("glibc", glibc.at("name"));
++    EXPECT_EQ("2.40-66", glibc.at("version"));
++
++    const auto& snapshot
++    {
++        PackageLinuxHelper::parseNixStorePath(
++            "/nix/store/61r7fpwz7hk9v7yn1h6jvrn0d5d7fl5c-foo-0-unstable-2025-03-01", "x86_64")
++    };
++    EXPECT_EQ("foo", snapshot.at("name"));
++    EXPECT_EQ("0-unstable-2025-03-01", snapshot.at("version"));
++
++    const auto& patchLevel
++    {
++        PackageLinuxHelper::parseNixStorePath(
++            "/nix/store/bwry105g7v5jspr41bx9x3fcfqsmfkq2-bash-interactive-5.3p15", "x86_64")
++    };
++    EXPECT_EQ("bash", patchLevel.at("name"));
++    EXPECT_EQ("5.3p15", patchLevel.at("version"));
++}
++
++TEST_F(SysInfoPackagesLinuxHelperTest, parseNixStorePathPythonPackages)
++{
++    const auto& requests
++    {
++        PackageLinuxHelper::parseNixStorePath(
++            "/nix/store/61r7fpwz7hk9v7yn1h6jvrn0d5d7fl5c-python3.13-requests-2.32.3", "x86_64")
++    };
++    EXPECT_EQ("requests", requests.at("name"));
++    EXPECT_EQ("2.32.3", requests.at("version"));
++    EXPECT_EQ("pypi", requests.at("format"));
++
++    const auto& dateutil
++    {
++        PackageLinuxHelper::parseNixStorePath(
++            "/nix/store/61r7fpwz7hk9v7yn1h6jvrn0d5d7fl5c-python3.13-python-dateutil-2.9.0", "x86_64")
++    };
++    EXPECT_EQ("python-dateutil", dateutil.at("name"));
++    EXPECT_EQ("pypi", dateutil.at("format"));
++
++    const auto& interpreter
++    {
++        PackageLinuxHelper::parseNixStorePath(
++            "/nix/store/61r7fpwz7hk9v7yn1h6jvrn0d5d7fl5c-python3-3.13.2", "x86_64")
++    };
++    EXPECT_EQ("python", interpreter.at("name"));
++    EXPECT_EQ("3.13.2", interpreter.at("version"));
++    EXPECT_EQ("nix", interpreter.at("format"));
++
++    const auto& minimal
++    {
++        PackageLinuxHelper::parseNixStorePath(
++            "/nix/store/61r7fpwz7hk9v7yn1h6jvrn0d5d7fl5c-python3-minimal-3.13.2", "x86_64")
++    };
++    EXPECT_EQ("python3-minimal", minimal.at("name"));
++    EXPECT_EQ("nix", minimal.at("format"));
++}
++
++TEST_F(SysInfoPackagesLinuxHelperTest, parseNixStorePathLowersCase)
++{
++    const auto& jsPackageInfo
++    {
++        PackageLinuxHelper::parseNixStorePath(
++            "/nix/store/61r7fpwz7hk9v7yn1h6jvrn0d5d7fl5c-ImageMagick-7.1.1-47", "aarch64")
++    };
++    EXPECT_EQ("imagemagick", jsPackageInfo.at("name"));
++    EXPECT_EQ("7.1.1-47", jsPackageInfo.at("version"));
++    EXPECT_EQ("ImageMagick-7.1.1-47", jsPackageInfo.at("description"));
++    EXPECT_EQ("aarch64", jsPackageInfo.at("architecture"));
++}
++
++TEST_F(SysInfoPackagesLinuxHelperTest, parseNixStorePathSkipsUnversionedObjects)
++{
++    for (const auto& line :
++            {
++                "/nix/store/90x91l8qfq8lc410fwnbb8yrr8yfj7wa-say",
++                "/nix/store/4i1knwmmbjiqmkx9q8iv50v49r8kb9vh-bash-norc",
++                "/nix/store/4i1knwmmbjiqmkx9q8iv50v49r8kb9vh-etc",
++                "/nix/store/4i1knwmmbjiqmkx9q8iv50v49r8kb9vh-system-path",
++                "/nix/store/4i1knwmmbjiqmkx9q8iv50v49r8kb9vh-unit-sshd.service",
++            })
++    {
++        EXPECT_TRUE(PackageLinuxHelper::parseNixStorePath(line, "x86_64").empty()) << line;
++    }
++}
++
++TEST_F(SysInfoPackagesLinuxHelperTest, parseNixStorePathSkipsFilesAndTheSystemClosure)
++{
++    for (const auto& line :
++            {
++                "/nix/store/4i1knwmmbjiqmkx9q8iv50v49r8kb9vh-foo-1.0.drv",
++                "/nix/store/4i1knwmmbjiqmkx9q8iv50v49r8kb9vh-foo-1.0.tar.gz",
++                "/nix/store/4i1knwmmbjiqmkx9q8iv50v49r8kb9vh-fontconfig-2.15.0.conf",
++                "/nix/store/4i1knwmmbjiqmkx9q8iv50v49r8kb9vh-nixos-system-host-25.05.20250901.abc1234",
++            })
++    {
++        EXPECT_TRUE(PackageLinuxHelper::parseNixStorePath(line, "x86_64").empty()) << line;
++    }
++}
++
++TEST_F(SysInfoPackagesLinuxHelperTest, parseNixStorePathRejectsLinesThatAreNotStorePaths)
++{
++    for (const auto& line :
++            {
++                "",
++                "   \n",
++                "garbage",
++                "/nix/store/abc-foo-1.0",
++                "/nix/store/4I1KNWMMBJIQMKX9Q8IV50V49R8KB9VH-foo-1.0",
++                "/nix/store/4i1knwmmbjiqmkx9q8iv50v49r8kb9vh",
++            })
++    {
++        EXPECT_TRUE(PackageLinuxHelper::parseNixStorePath(line, "x86_64").empty()) << line;
++    }
++}
++
++TEST_F(SysInfoPackagesLinuxHelperTest, parseNixStorePathAppliesCpeMap)
++{
++    const PackageLinuxHelper::NixCpeMap cpeMap
++    {
++        {"glibc", {"gnu", "glibc"}},
++        {"linux", {"linux", "linux_kernel"}},
++        {"python3", {"python", "python"}},
++    };
++
++    // Vendor and product from the map.
++    const auto& kernel
++    {
++        PackageLinuxHelper::parseNixStorePath(
++            "/nix/store/61r7fpwz7hk9v7yn1h6jvrn0d5d7fl5c-linux-6.18.44", "x86_64", cpeMap)
++    };
++    EXPECT_EQ("linux_kernel", kernel.at("name"));
++    EXPECT_EQ("linux", kernel.at("vendor"));
++    EXPECT_EQ("nix", kernel.at("format"));
++
++    // The map wins over the built-in rename table.
++    const auto& interpreter
++    {
++        PackageLinuxHelper::parseNixStorePath(
++            "/nix/store/61r7fpwz7hk9v7yn1h6jvrn0d5d7fl5c-python3-3.13.2", "x86_64", cpeMap)
++    };
++    EXPECT_EQ("python", interpreter.at("name"));
++    EXPECT_EQ("python", interpreter.at("vendor"));
++
++    // The key is the lower-case pname, before the output suffix is removed.
++    const auto& glibc
++    {
++        PackageLinuxHelper::parseNixStorePath(
++            "/nix/store/61r7fpwz7hk9v7yn1h6jvrn0d5d7fl5c-glibc-2.40-66-bin", "x86_64", cpeMap)
++    };
++    EXPECT_EQ("glibc", glibc.at("name"));
++    EXPECT_EQ("gnu", glibc.at("vendor"));
++    EXPECT_EQ("2.40-66", glibc.at("version"));
++
++    // A package the map does not name keeps the blank vendor, and the
++    // built-in rename table still applies to it.
++    const auto& bash
++    {
++        PackageLinuxHelper::parseNixStorePath(
++            "/nix/store/bwry105g7v5jspr41bx9x3fcfqsmfkq2-bash-interactive-5.3p15", "x86_64", cpeMap)
++    };
++    EXPECT_EQ("bash", bash.at("name"));
++    EXPECT_EQ(UNKNOWN_VALUE, bash.at("vendor"));
++
++    // Python packages go to the PyPI feed by name. The map is not consulted.
++    const PackageLinuxHelper::NixCpeMap pythonMap {{"requests", {"python-requests", "requests"}}};
++    const auto& requests
++    {
++        PackageLinuxHelper::parseNixStorePath(
++            "/nix/store/61r7fpwz7hk9v7yn1h6jvrn0d5d7fl5c-python3.13-requests-2.32.3", "x86_64", pythonMap)
++    };
++    EXPECT_EQ("requests", requests.at("name"));
++    EXPECT_EQ("pypi", requests.at("format"));
++    EXPECT_EQ(UNKNOWN_VALUE, requests.at("vendor"));
++}
++
++TEST_F(SysInfoPackagesLinuxHelperTest, loadNixCpeMapReadsVendorsAndDropsIncompleteEntries)
++{
++    const std::string fileName {"/tmp/sysInfoPackagesLinuxHelper_nix-cpe-map.json"};
++    {
++        std::ofstream file(fileName);
++        file << R"({
++            "glibc": {"vendor": "gnu", "product": "glibc"},
++            "linux": {"vendor": "linux", "product": "linux_kernel"},
++            "openssl": {"vendor": "openssl"},
++            "empty-product": {"vendor": "acme", "product": ""},
++            "no-vendor": {"product": "something"},
++            "blank-vendor": {"vendor": ""},
++            "not-an-object": "gnu",
++            "wrong-types": {"vendor": 1, "product": 2}
++        })";
++    }
++
++    const auto cpeMap = PackageLinuxHelper::loadNixCpeMap(fileName);
++    std::remove(fileName.c_str());
++
++    ASSERT_EQ(4u, cpeMap.size());
++    EXPECT_EQ("gnu", cpeMap.at("glibc").vendor);
++    EXPECT_EQ("glibc", cpeMap.at("glibc").product);
++    EXPECT_EQ("linux_kernel", cpeMap.at("linux").product);
++    // The product defaults to the pname.
++    EXPECT_EQ("openssl", cpeMap.at("openssl").vendor);
++    EXPECT_EQ("openssl", cpeMap.at("openssl").product);
++    EXPECT_EQ("empty-product", cpeMap.at("empty-product").product);
++    EXPECT_EQ(0u, cpeMap.count("no-vendor"));
++    EXPECT_EQ(0u, cpeMap.count("blank-vendor"));
++    EXPECT_EQ(0u, cpeMap.count("not-an-object"));
++    EXPECT_EQ(0u, cpeMap.count("wrong-types"));
++}
++
++TEST_F(SysInfoPackagesLinuxHelperTest, loadNixCpeMapToleratesMissingOrMalformedFiles)
++{
++    EXPECT_TRUE(PackageLinuxHelper::loadNixCpeMap("/nonexistent/nix-cpe-map").empty());
++
++    const std::string fileName {"/tmp/sysInfoPackagesLinuxHelper_nix-cpe-map-broken.json"};
++    {
++        std::ofstream file(fileName);
++        file << "{ this is not json";
++    }
++    EXPECT_TRUE(PackageLinuxHelper::loadNixCpeMap(fileName).empty());
++
++    {
++        std::ofstream file(fileName);
++        file << R"(["an", "array"])";
++    }
++    EXPECT_TRUE(PackageLinuxHelper::loadNixCpeMap(fileName).empty());
++    std::remove(fileName.c_str());
++}
