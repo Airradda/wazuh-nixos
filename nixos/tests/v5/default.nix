@@ -1,6 +1,7 @@
 { pkgs }:
 let
   packages = import ../../../pkgs/v5 { inherit pkgs; };
+  content = import ../../v5/content.nix { inherit pkgs; };
   inherit (packages)
     wazuh-agent
     wazuh-manager
@@ -17,6 +18,7 @@ let
     substituteInPlace "$out/ossec.conf" \
       --replace-fail MANAGER_IP central:1517/wazuh-manager/ \
       --replace-fail "debian, debian7" nixos
+    ${pkgs.python3}/bin/python ${../../v5/agent-config.py} "$out/ossec.conf"
   '';
 in
 pkgs.testers.runNixOSTest {
@@ -44,6 +46,7 @@ pkgs.testers.runNixOSTest {
       wazuh-manager
       wazuh-indexer
       wazuh-dashboard
+      content
     ];
     boot.kernel.sysctl."vm.max_map_count" = 262144;
     systemd.tmpfiles.rules = [
@@ -54,14 +57,18 @@ pkgs.testers.runNixOSTest {
     ];
   };
   nodes.endpoint = {
+    imports = [
+      ../../v5/inventory.nix
+      ./syslog.nix
+    ];
     virtualisation.memorySize = 1024;
     environment.systemPackages = [ wazuh-agent ];
     systemd.tmpfiles.rules = [
-      "d /var/ossec 0750 wazuh wazuh -"
+      "d /var/ossec 0750 root wazuh -"
       "C /var/ossec/etc 0750 root wazuh - ${agentConfig}"
     ];
   };
-  testScript = ''
+  testScript = { nodes, ... }: ''
     start_all()
     for guest in (central, endpoint):
         guest.wait_for_unit("multi-user.target", timeout=600)
@@ -74,6 +81,16 @@ pkgs.testers.runNixOSTest {
     central.fail("command -v wazuh-agentd")
     endpoint.succeed("wazuh-agentd -V 2>&1 | grep -F 5.0.0")
     endpoint.succeed("wazuh-agentd -t")
+    endpoint.wait_for_unit("syslog.service")
+    central.succeed("""echo '{"process.name":"tailscaled","message":"NeedsLogin"}' | wazuh-dispatch | grep 110101""")
+    for transport in ("tcp", "udp"):
+        central.succeed(f"logger --{transport} --server ${nodes.endpoint.networking.primaryIPAddress} --port 514 --tag unifi -- 'CEF:0|Ubiquiti|UniFi Network|10.6.101|512|Device Offline|8|UNIFIdeviceName=lab-{transport}'")
+        endpoint.wait_until_succeeds(f"grep -F 'CEF:0|Ubiquiti|UniFi Network|10.6.101|512|Device Offline|8|UNIFIdeviceName=lab-{transport}' /var/log/unifi/unifi.log", timeout=40)
+    endpoint.succeed("systemctl start wazuh-nix-inventory.service")
+    inventory = "/var/ossec/queue/syscollector"
+    endpoint.succeed(f'grep -Fx "$(readlink -f /run/current-system)" {inventory}/nix-closure')
+    endpoint.succeed(f"grep -q openssl {inventory}/nix-cpe-map")
+    endpoint.succeed(f'test "$(stat -c %U:%G:%a {inventory}/nix-closure)" = wazuh:wazuh:640')
     central.succeed("wazuh-manager-analysisd -V 2>&1 | grep -F 5.0.0")
     central.succeed("wazuh-manager-conf --skip-file-checks validate -f /etc/wazuh-manager/wazuh-manager.conf")
     central.succeed("test -s /run/wazuh-indexer/opensearch.yml")

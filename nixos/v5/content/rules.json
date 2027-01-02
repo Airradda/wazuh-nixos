@@ -1,0 +1,23 @@
+{
+  "110100": {
+    "title": "Boot or privileged configuration changed",
+    "selection": {
+      "event.type": ["creation", "change", "deletion"],
+      "file.path|re": "^/(boot/EFI/|etc/(nixos/|ssh/sshd_config($|\\.)|sudoers($|\\.)|wazuh-enrollment/))"
+    }
+  },
+  "110101": {
+    "title": "Tailscale requires reauthentication",
+    "selection": {
+      "process.name": "tailscaled",
+      "message|contains": ["NeedsLogin", "NeedsMachineAuth", "key expired"]
+    }
+  },
+  "110102": {
+    "title": "Monitored system service failed",
+    "selection": {
+      "process.name": "systemd",
+      "message|re": "^(sshd|tailscaled|fluxer-stack|ntfy-sh|home-assistant|wazuh-(agent|manager|indexer|dashboard))\\.service: Failed with result"
+    }
+  }
+}

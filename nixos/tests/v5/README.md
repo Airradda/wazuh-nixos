@@ -29,3 +29,42 @@ Run `start_all()` at the Python prompt.
 This is a boot and configuration test. It does not start the Wazuh services,
 enroll the endpoint, create certificates, or test event delivery. The manager
 validator skips external file checks until the lab has its own PKI.
+
+## Step 4 fixtures
+
+The endpoint collects journald and watches `/etc` and `/boot` with the two
+systemd credential directories excluded. The Nix inventory unit publishes
+`nix-closure` and `nix-cpe-map` in `/var/ossec/queue/syscollector` at boot,
+hourly and on system changes. The VM checks the running system's store path,
+file permissions and an OpenSSL CPE entry. The agent package contains the
+parser for these files.
+
+The endpoint also accepts TCP and UDP syslog on the private VLAN. Only
+messages from the central guest go to `/var/log/unifi/unifi.log`, the path
+read by the endpoint agent. This replaces the v4 manager listener in the lab.
+No agentless SSH targets are configured.
+
+The central guest includes `wazuh-dispatch`. It reads newline-delimited
+normalized event or finding JSON and returns matching alerts and optional
+VirusTotal statistics. Exercise it without network delivery inside central.
+
+```sh
+echo '{"agent":{"name":"endpoint"},"process":{"name":"tailscaled"},"message":"NeedsLogin"}' | wazuh-dispatch
+```
+
+The integration package contains the following content under `share/`.
+
+* `rules/` contains Wazuh 5 detection documents. Tags retain the old IDs
+  110100 (privileged file changes), 110101 (Tailscale reauthentication)
+  and 110102 (service failures). The dispatcher evaluates the same selections
+  on normalized events. Indexer-assigned finding IDs can differ.
+* `unifi/` contains the [pinned lab integration](https://github.com/evangress/wazuh-unifi-decoder/tree/273e7c670e076a7fd1e706d4646d1d7fc3f8d1db/wazuh-5.0),
+  its decoders, rules and draft loader. Device Offline replaces 100301.
+  The build runs the upstream simulator and tooling tests offline.
+
+Delivery is opt-in. The lab sets neither an HTTPS `NTFY_TOPIC` nor a systemd
+`virustotal` credential. High and critical findings send a short summary
+when a topic is configured. File creation and change events with a valid
+SHA-256 digest can trigger a hash-only lookup when the credential is present.
+The tests use mocks. The lab does not promote indexer content, attach a live
+finding feed, contact external services or establish vulnerability coverage.
