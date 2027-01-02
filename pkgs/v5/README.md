@@ -29,13 +29,23 @@ The manager and agent wrappers default to the upstream mutable homes
 state, users, configuration and certificates. The v5 manager also expects
 `/etc/wazuh-manager`. The packages do not create those directories.
 
-## Remaining source work
+## Source builds
 
-The manager and agent use upstream binaries. The Python home patch is applied
-to the packaged framework. The native code already prefers WAZUH_MANAGER_HOME
-and WAZUH_AGENT_HOME. The source check applies the lock, inventory and reload
-patches and compiles the inventory parser and tests separately. Those three
-patches are not compiled into the distributed agent. A full source build needs
-the v5 dependency set from src/deps.lock.mk and a review of privilege handling
-before using systemd-managed identities. Do not deploy these packages with
-the v4 modules.
+On x86_64 Linux, the manager and agent compile from the pinned Wazuh tree
+with CMake. The dependency manifest pins upstream dependency pool archives
+from src/deps.lock.mk, the HTTP helper revision from src/Makefile and the
+5.0.0 indexer plugin templates. As in upstream's default build, these inputs
+include precompiled third-party libraries, build tools and the eBPF helper.
+The manifest currently targets amd64. Do not reuse those pins on ARM.
+
+The installer takes scripts, runtime data, configuration and the embedded
+Python environment from the verified archives. It replaces every ELF in
+bin and active-response/bin and each Wazuh shared library with build outputs.
+The manager engine installs as wazuh-manager-analysisd. The Python home
+patch also applies to the installed framework. Native v5 code already reads
+the target-specific home variables. Upstream privilege handling is retained.
+
+The source check runs the Nix inventory parser tests. The package check
+verifies the inventory and reload markers in the installed agent, exercises
+both version commands and checks the bundled runtimes. It starts no services.
+The v4 modules still require migration before deployment.

@@ -1,0 +1,198 @@
+{
+  "RxCpp": {
+    "url": "https://packages.wazuh.com/deps/pool/RxCpp/4.1.1-28c269a0b18b/sources/RxCpp.tar.gz",
+    "hash": "sha256-H+jcdSB6l7gZG0c385rl6Xgi0N7gI9FrtL8pxvWYmZ0="
+  },
+  "abseil-cpp": {
+    "url": "https://packages.wazuh.com/deps/pool/abseil-cpp/20250127.2-5c4c24b1c56c/linux/amd64/abseil-cpp.tar.gz",
+    "hash": "sha256-Wqs9jjle5o2DW7gEM948dtS5qOwHYAYGPpJCRUiizEg="
+  },
+  "asio": {
+    "url": "https://packages.wazuh.com/deps/pool/asio/1.38.2-ae2a388dd60e/sources/asio.tar.gz",
+    "hash": "sha256-u8SS3ghjaQHNMnyQ6BRozv/2uH+jLVxXybViis2uKaA="
+  },
+  "audit-userspace": {
+    "url": "https://packages.wazuh.com/deps/pool/audit-userspace/2.8.4-59d5e5bef591/linux/amd64/audit-userspace.tar.gz",
+    "hash": "sha256-7XeX/pUxBg6+ocGfri/eymUZwzV1fyUcs81xpvqDJdI="
+  },
+  "benchmark": {
+    "url": "https://packages.wazuh.com/deps/pool/benchmark/1.6.1-8f5fe6614d46/sources/benchmark.tar.gz",
+    "hash": "sha256-j7hfia6nU7X/AOUK+J/7mYglA1u6kBONzRcxlX/TdXk="
+  },
+  "bzip2": {
+    "url": "https://packages.wazuh.com/deps/pool/bzip2/1.0.8-0073d9226d8e/linux/amd64/bzip2.tar.gz",
+    "hash": "sha256-AUOLQf0+QE/k0ceWEQMRPIuP3/8vejlCVx0QjtqfNcY="
+  },
+  "cJSON": {
+    "url": "https://packages.wazuh.com/deps/pool/cJSON/1.7.18-472ed64f10a7/linux/amd64/cJSON.tar.gz",
+    "hash": "sha256-/Koa+CO8laE1IRJydemc3V2YuZAAQTmETNjhr/ReFXk="
+  },
+  "concurrentqueue": {
+    "url": "https://packages.wazuh.com/deps/pool/concurrentqueue/1.0.4-1b7d1f368956/sources/concurrentqueue.tar.gz",
+    "hash": "sha256-pnOusXT12U/r9hv+BP3a3TwiAvYiBUALHYHAaSTWRl0="
+  },
+  "cpp-httplib": {
+    "url": "https://packages.wazuh.com/deps/pool/cpp-httplib/0.51.0-51201d61a5c0/sources/cpp-httplib.tar.gz",
+    "hash": "sha256-R0n7GXmyoRNkixd9coLiYZir/3Q8e7eALg+JHQLpZ6w="
+  },
+  "curl": {
+    "url": "https://packages.wazuh.com/deps/pool/curl/8.20.0-6d69c42f1321/linux/amd64/curl.tar.gz",
+    "hash": "sha256-ZiZvgtAxtWfK6kniEGyJaZzPWfdbMyb1SdaL41PE3bI="
+  },
+  "date": {
+    "url": "https://packages.wazuh.com/deps/pool/date/3.0.1-c882acfc1383/linux/amd64/date.tar.gz",
+    "hash": "sha256-1LI4GZXVHWwSzyRWFz8oVCFr6NmTACpMyq2fEXVix7Y="
+  },
+  "dbus": {
+    "url": "https://packages.wazuh.com/deps/pool/dbus/1.14.10-c85de8956830/linux/amd64/dbus.tar.gz",
+    "hash": "sha256-RpekqdgGd6oK1Ow3sj+EyUBPVmpwFS7ZPu9wApXAmsA="
+  },
+  "expected-lite": {
+    "url": "https://packages.wazuh.com/deps/pool/expected-lite/0.10.0-17a87bd157ee/sources/expected-lite.tar.gz",
+    "hash": "sha256-I/7tihUyLEdXbC/COlhH9bZUbmO7vo8Krsz4sOkWIYw="
+  },
+  "fast_float": {
+    "url": "https://packages.wazuh.com/deps/pool/fast_float/6.1.4-d8d7c98155a7/sources/fast_float.tar.gz",
+    "hash": "sha256-MSRi3IgYdSyVHC1GldFQSgetKo+XEFOcnR9WsmZKtns="
+  },
+  "flatbuffers": {
+    "url": "https://packages.wazuh.com/deps/pool/flatbuffers/23.5.26-364ae46ab32a/linux/amd64/flatbuffers.tar.gz",
+    "hash": "sha256-ytTuRKNoT3Oz11Vf/HKzAHN0YGTNUDu83/Ryrxi0R9I="
+  },
+  "fmt": {
+    "url": "https://packages.wazuh.com/deps/pool/fmt/8.1.1-40958b7e001d/linux/amd64/fmt.tar.gz",
+    "hash": "sha256-7s2+8ZQ88MfSX1P5fFvSXoUsBv17P9pCVSfcpJVY5RM="
+  },
+  "geo_db": {
+    "url": "https://packages.wazuh.com/deps/pool/geo_db/2026-02-02-21956e569eea/sources/geo_db.tar.gz",
+    "hash": "sha256-F4QsSTLzvMaadzMmIdYEr7b2Y+APpvqUMk0R0QV8v54="
+  },
+  "googletest": {
+    "url": "https://packages.wazuh.com/deps/pool/googletest/1.11.0-9f4ca667abe1/sources/googletest.tar.gz",
+    "hash": "sha256-fvQ8t8PWgqzSyxIgTCLFVF2QnraN4SOZ/Ll/tGqAwnE="
+  },
+  "http-request": {
+    "url": "https://codeload.github.com/wazuh/wazuh-http-request/tar.gz/fee1fd3ff6507d381018256576686e76c1079465",
+    "hash": "sha256-IrhMc6zBZgoTx9FJP98zdIzst72WL5kNeAat0es6+wM="
+  },
+  "jemalloc": {
+    "url": "https://packages.wazuh.com/deps/pool/jemalloc/5.2.1-b0c4b534fd0e/linux/amd64/jemalloc.tar.gz",
+    "hash": "sha256-GIhhKMwWujW0Nzz80ZQOzwNb0ib/v92GESZwyBafpao="
+  },
+  "jwt-cpp": {
+    "url": "https://packages.wazuh.com/deps/pool/jwt-cpp/0.7.2-2e67b298f0ce/sources/jwt-cpp.tar.gz",
+    "hash": "sha256-pXygul1lPd/+WrB9YcGkoyRgGgRUHaOZAOmdxbbfj/c="
+  },
+  "libdb": {
+    "url": "https://packages.wazuh.com/deps/pool/libdb/18.1.40-5d56139cc3c6/linux/amd64/libdb.tar.gz",
+    "hash": "sha256-Xw1lRDZxuWY1lSSvRkK2RPR31A+qB2sQQLFHAJl37sk="
+  },
+  "libffi": {
+    "url": "https://packages.wazuh.com/deps/pool/libffi/3.2.1-179da0eafb74/linux/amd64/libffi.tar.gz",
+    "hash": "sha256-r0mjBxcEU/XINMAw0UoJxpzdSXQxKxgYfM5pJHU/gkQ="
+  },
+  "libmaxminddb": {
+    "url": "https://packages.wazuh.com/deps/pool/libmaxminddb/1.9.1-d3c783ef0b6e/linux/amd64/libmaxminddb.tar.gz",
+    "hash": "sha256-ow6qQ3jKdTa4m1E0yGF7B63Z7a4dVRXtU/aWljRwc8I="
+  },
+  "libpcre2": {
+    "url": "https://packages.wazuh.com/deps/pool/libpcre2/10.42-2064232581d1/linux/amd64/libpcre2.tar.gz",
+    "hash": "sha256-V7d79qYGW+4txu9Hdj8YqlYoDeWstnAH6vy1ewDAaxg="
+  },
+  "libyaml": {
+    "url": "https://packages.wazuh.com/deps/pool/libyaml/0.2.1-229b4c30cca8/linux/amd64/libyaml.tar.gz",
+    "hash": "sha256-uzPGaqCsG3xEVA6vDfYv09a2x2Jm2Bki3hAwY3oLbfc="
+  },
+  "llhttp": {
+    "url": "https://packages.wazuh.com/deps/pool/llhttp/9.4.2-abd4c3477a2a/linux/amd64/llhttp.tar.gz",
+    "hash": "sha256-wZkqaMLSsZZKohuxOvKWX3ocL7/u+4cg4lQ78TolJIQ="
+  },
+  "lua": {
+    "url": "https://packages.wazuh.com/deps/pool/lua/5.4.8-f80364329a94/linux/amd64/lua.tar.gz",
+    "hash": "sha256-/RYQ8Tttmnk5hXYDdrHaj78fYpEkZBPDmaaKk7NzjM0="
+  },
+  "nlohmann": {
+    "url": "https://packages.wazuh.com/deps/pool/nlohmann/3.11.2-f735a415a35a/sources/nlohmann.tar.gz",
+    "hash": "sha256-juB9OniVafuVPGItGu/8vFBH+EvnSdYST06Dopxuya0="
+  },
+  "openssl": {
+    "url": "https://packages.wazuh.com/deps/pool/openssl/3.6.2-675550569237/linux/amd64/openssl.tar.gz",
+    "hash": "sha256-yu7fc0nDFuO6KWXwcgpZCQa8hrIKvvjB8Tp/PJbVN70="
+  },
+  "plugins": {
+    "url": "https://codeload.github.com/wazuh/wazuh-indexer-plugins/tar.gz/refs/tags/v5.0.0",
+    "hash": "sha256-6i2xXar9iHmJThfizFDyn3AjJZHBcXsU5O2NPu8S1a8="
+  },
+  "popt": {
+    "url": "https://packages.wazuh.com/deps/pool/popt/1.18-7ec039de9d3f/linux/amd64/popt.tar.gz",
+    "hash": "sha256-nSGO9eByKzuU6aAjLSO37B1Q0/EsSHPzg+cSB4/pJ/Q="
+  },
+  "procps": {
+    "url": "https://packages.wazuh.com/deps/pool/procps/3.2.8-45eda413d24d/linux/amd64/procps.tar.gz",
+    "hash": "sha256-FiFjhdCuDgKLPNh2Sw6+On5JdIcXVtpe68CXPuaB/PQ="
+  },
+  "protobuf": {
+    "url": "https://packages.wazuh.com/deps/pool/protobuf/3.21.12-3779d25c11f5/linux/amd64/protobuf.tar.gz",
+    "hash": "sha256-a2YgJnXzHULckV5NMoitkVNPH+RUWzwpLsXwtWVcHmo="
+  },
+  "pugixml": {
+    "url": "https://packages.wazuh.com/deps/pool/pugixml/1.15-a5f10f2e855a/linux/amd64/pugixml.tar.gz",
+    "hash": "sha256-XXEOqisNFjbxPCxc/ctGBX3o16pBAP0O4yeD6MloRrw="
+  },
+  "rapidjson": {
+    "url": "https://packages.wazuh.com/deps/pool/rapidjson/1.1.0-1bc2d771f620/sources/rapidjson.tar.gz",
+    "hash": "sha256-Hccy/nLwJYBhxboGgkSDBgbv+BkKWvL3zluqSZeSrWU="
+  },
+  "re2": {
+    "url": "https://packages.wazuh.com/deps/pool/re2/2024-06-01-77bd234ffe4d/linux/amd64/re2.tar.gz",
+    "hash": "sha256-Cg/m8cLY0OVeZqOhkSEbq85tWPEzlfIrp2x9RornWuw="
+  },
+  "restinio": {
+    "url": "https://packages.wazuh.com/deps/pool/restinio/0.7.10-77384ba59d83/sources/restinio.tar.gz",
+    "hash": "sha256-kKk0qtlvot1ll1Gw5cNmFc5De5jlgdjCI1GzhjzLtXc="
+  },
+  "rocksdb": {
+    "url": "https://packages.wazuh.com/deps/pool/rocksdb/8.3.2-529fea545a78/linux/amd64/rocksdb.tar.gz",
+    "hash": "sha256-dseyKv3H2QlLPNa94Dn2nZ9v+j9qL8yJjiwxkXJ67eI="
+  },
+  "rpm": {
+    "url": "https://packages.wazuh.com/deps/pool/rpm/4.20.1-5c8b431c2189/linux/amd64/rpm.tar.gz",
+    "hash": "sha256-UEk91FmQfyCe51NXZLlSSSBgkkaVgihVTUhcrbos4ss="
+  },
+  "simdjson": {
+    "url": "https://packages.wazuh.com/deps/pool/simdjson/3.13.0-5764c81b6983/linux/amd64/simdjson.tar.gz",
+    "hash": "sha256-r7n2SIFYhqK+IyFqrkakAq266ubMKT/SAfcDnV1cw3A="
+  },
+  "spdlog": {
+    "url": "https://packages.wazuh.com/deps/pool/spdlog/1.14.1-a1d6b7030490/linux/amd64/spdlog.tar.gz",
+    "hash": "sha256-DMaMkfuVgbbRbGxX1G3oZcrRe4Xn/uA15pPTZLylLX4="
+  },
+  "sqlite": {
+    "url": "https://packages.wazuh.com/deps/pool/sqlite/3.53.1-b61321a8459c/linux/amd64/sqlite.tar.gz",
+    "hash": "sha256-F2oj5GaWH1QEyrbDIEL3Wq0UsRTYtt6MzAZ5G1LmvPA="
+  },
+  "taskflow": {
+    "url": "https://packages.wazuh.com/deps/pool/taskflow/3.7.0-8ac37e861311/sources/taskflow.tar.gz",
+    "hash": "sha256-4N59zCTk3oRpLd1xUh7LZ7dvSWoXLbePvDjS6DaZCH8="
+  },
+  "tzdata": {
+    "url": "https://packages.wazuh.com/deps/pool/tzdata/2026a-45d2f9fe6602/sources/tzdata.tar.gz",
+    "hash": "sha256-ZlK8K+aRGcaQxOip/ObVm3YG8cQplYeewqvNmyIUzII="
+  },
+  "yaml-cpp": {
+    "url": "https://packages.wazuh.com/deps/pool/yaml-cpp/0.8.0-4e173c8e1a8d/linux/amd64/yaml-cpp.tar.gz",
+    "hash": "sha256-6zAYfT4fZuaZVVhIeELKEnhrNm2YetEUJ8C3FEX9jcQ="
+  },
+  "zlib": {
+    "url": "https://packages.wazuh.com/deps/pool/zlib/1.3.1-8826ad927fb2/linux/amd64/zlib.tar.gz",
+    "hash": "sha256-doI7TvueNdhJdUooQTHT3Xphs9x6lWbh61q4b6RNlgY="
+  },
+  "zstd": {
+    "url": "https://packages.wazuh.com/deps/pool/zstd/1.5.7-c22345437dc8/linux/amd64/zstd.tar.gz",
+    "hash": "sha256-YxZ3X0o+P6lij60vbyjQk2kTVy+ExETc6Ny1buqcIvg="
+  },
+  "libbpf-bootstrap": {
+    "url": "https://packages.wazuh.com/deps/pool/libbpf-bootstrap/1.7.0-52f977e9ccc9/linux/amd64/libbpf-bootstrap.tar.gz",
+    "hash": "sha256-gGdFUM7iC/fA1YXY2FP4qeaPhrmPdtE/v4pXiAROwQY="
+  }
+}

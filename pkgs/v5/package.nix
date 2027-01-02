@@ -1,4 +1,5 @@
 {
+  native,
   pname,
   version,
   src,
@@ -131,6 +132,21 @@ stdenv.mkDerivation {
         ${lib.optionalString manager ''
           patch -d "$root/framework/python/lib/python3.12/site-packages" -p2 < ${./python-home.patch}
         ''}
+        # Keep the distribution's scripts, interpreter, data and configuration.
+        # Require each native daemon and Wazuh library to come from the build.
+        for exe in "$root"/bin/* "$root"/active-response/bin/*; do
+          test -f "$exe" || continue
+          if isELF "$exe"; then
+            install -m755 "${native}/bin/$(basename "$exe")" "$exe"
+          fi
+        done
+        for so in "$root"/lib/*.so; do
+          install -m755 "${native}/lib/$(basename "$so")" "$so"
+        done
+        ${lib.optionalString (!manager) ''
+          install -m644 ${native}/lib/modern.bpf.o "$root/lib/modern.bpf.o"
+        ''}
+        rm "$root/lib/libgcc_s.so.1" "$root/lib/libstdc++.so.6"
         for exe in "$root"/bin/*; do
           makeWrapper "$exe" "$out/bin/$(basename "$exe")" \
             --set-default ${

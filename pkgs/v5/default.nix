@@ -15,6 +15,20 @@ let
     in
     pkgs.callPackage ./package.nix {
       inherit pname version;
+      native =
+        if
+          builtins.elem pname [
+            "wazuh-manager"
+            "wazuh-agent"
+          ]
+        then
+          assert pkgs.stdenv.hostPlatform.system == "x86_64-linux";
+          import ./native.nix {
+            inherit pkgs;
+            target = pkgs.lib.removePrefix "wazuh-" pname;
+          }
+        else
+          null;
       src = pkgs.fetchurl {
         url = "https://packages.wazuh.com/production/5.x/apt/pool/main/w/${pname}/${name}";
         hash = hashes.${name};

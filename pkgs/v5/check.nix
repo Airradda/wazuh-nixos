@@ -5,6 +5,10 @@ let
 in
 pkgs.runCommand "wazuh-5-package-check" { } ''
   test -e ${sourceCheck}
+  agent=${packages.wazuh-agent}/share/wazuh-agent
+  grep -aFq WAZUH_RELOAD_REQUEST "$agent/bin/wazuh-agentd"
+  grep -aFq queue/syscollector/nix-closure "$agent/lib/libsysinfo.so"
+  grep -Fq WAZUH_MANAGER_HOME ${packages.wazuh-manager}/share/wazuh-manager/framework/python/lib/python3.12/site-packages/wazuh/core/common.py
   export WAZUH_AGENT_HOME=$TMPDIR/agent WAZUH_MANAGER_HOME=$TMPDIR/manager
   mkdir "$WAZUH_AGENT_HOME" "$WAZUH_MANAGER_HOME"
   mkdir "$WAZUH_AGENT_HOME/etc"
