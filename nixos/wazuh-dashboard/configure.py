@@ -33,8 +33,13 @@ for manager in spec["managers"]:
     ca = credentials / f"{name}-ca"
     if ca.exists():
         authorities.append(ca.read_text())
+        if spec.get("v5"):
+            hosts[-1][name]["ca"] = str(ca)
+if spec.get("v5"):
+    settings["wazuh_core.hosts"] = {key: host for entry in hosts for key, host in entry.items()}
 (runtime / "opensearch_dashboards.yml").write_text(json.dumps(settings))
 (runtime / "manager-ca.pem").write_text("\n".join(authorities))
-config_dir = state / "wazuh/config"
-config_dir.mkdir(parents=True, exist_ok=True)
-(config_dir / "wazuh.yml").write_text(json.dumps({"hosts": hosts}))
+if not spec.get("v5"):
+    config_dir = state / "wazuh/config"
+    config_dir.mkdir(parents=True, exist_ok=True)
+    (config_dir / "wazuh.yml").write_text(json.dumps({"hosts": hosts}))

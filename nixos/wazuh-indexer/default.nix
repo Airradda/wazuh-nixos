@@ -8,6 +8,8 @@ let
   inherit (lib) mkEnableOption mkOption types;
   cfg = config.services.wazuh-indexer;
   home = "${cfg.package}/share/wazuh-indexer";
+  v5 = lib.versionAtLeast (cfg.package.version or "4") "5";
+  securityDir = if v5 then "wazuh-indexer-security" else "opensearch-security";
   runtime = "/run/wazuh-indexer";
   fileOption =
     description:
@@ -43,6 +45,8 @@ let
       "plugins.security.authcz.admin_dn" = cfg.admin.distinguishedNames;
       "plugins.security.nodes_dn" = cfg.nodeDistinguishedNames;
       "plugins.security.allow_default_init_securityindex" = false;
+    }
+    // lib.optionalAttrs (!v5) {
       "compatibility.override_main_response_version" = true;
     }
     // lib.optionalAttrs cfg.singleNode { "discovery.type" = "single-node"; };
@@ -239,7 +243,7 @@ in
         until (exec 3<>/dev/tcp/${cfg.admin.host}/${toString cfg.port}) 2>/dev/null; do
           sleep 2
         done
-        cp -r ${home}/config/opensearch-security/. /run/wazuh-indexer-security/
+        cp -r ${home}/config/${securityDir}/. /run/wazuh-indexer-security/
         chmod -R u+w /run/wazuh-indexer-security
         python3 ${./users.py} ${usersSpec} /run/wazuh-indexer-security/internal_users.yml
         exec ${cfg.package}/bin/wazuh-indexer-securityadmin \

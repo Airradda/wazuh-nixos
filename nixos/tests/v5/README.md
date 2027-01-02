@@ -68,3 +68,30 @@ when a topic is configured. File creation and change events with a valid
 SHA-256 digest can trigger a hash-only lookup when the credential is present.
 The tests use mocks. The lab does not promote indexer content, attach a live
 finding feed, contact external services or establish vulnerability coverage.
+
+## Step 5 validation
+
+Run on Airradda-PC from the fork root. Each check can also be selected
+individually by replacing `builtins.attrValues checks` with, for example,
+`checks.unifi`.
+
+```sh
+nix build --impure --no-link --keep-going --print-out-paths -L --expr '
+  let pkgs = (builtins.getFlake (toString ./.)).inputs.nixpkgs.legacyPackages.x86_64-linux;
+      checks = import ./nixos/tests/v5/validation.nix { inherit pkgs; };
+  in builtins.attrValues checks'
+```
+
+* `inventory` runs the patched agent parser and manager version comparator
+  on a fictional Nix package below, at and above a fixed version. It does
+  not exercise live CTI feeds or end-to-end vulnerability detection.
+* `notifications` checks the installed dispatcher against a loopback HTTPS
+  receiver with a disposable certificate. A synthetic vulnerability finding
+  tests reporting only. It cannot establish scanner or feed coverage.
+* `unifi` loads the pinned decoder policy into the standalone engine tester,
+  checks a Device Offline event against the rule selection in Python, and
+  passes a constructed finding to the same HTTPS test. It does not exercise
+  an indexer detector or send anything to the production ntfy topic.
+* `dashboard` boots a separate indexer and dashboard pair with test-only PKI.
+  It checks authenticated green status, denial of anonymous status access
+  and rejection of an unrelated CA. It does not test a manager API session.

@@ -33,7 +33,7 @@ let
     "uiSettings.overrides.defaultRoute" = "/app/wz-home";
     "path.data" = state;
   };
-  spec = pkgs.writeText "dashboard-settings.json" (builtins.toJSON { inherit managers settings; });
+  spec = pkgs.writeText "dashboard-settings.json" (builtins.toJSON { inherit managers settings; v5 = lib.versionAtLeast (cfg.package.version or "4") "5"; });
   managerCredentials = lib.concatLists (lib.imap0 (i: manager: [
     "manager-${toString i}-username:${manager.usernameFile}"
     "manager-${toString i}-password:${manager.passwordFile}"
